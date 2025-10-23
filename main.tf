@@ -209,12 +209,13 @@ resource "aws_instance" "app" {
 
   # Auto-configure DB & start app
   user_data = templatefile("${path.module}/ec2-user-data.sh.tpl", {
-    db_host     = module.rds.rds_endpoint
-    db_port     = module.rds.rds_port
-    db_user     = var.db_username
-    db_password = var.db_password
-    db_name     = var.db_name
-    app_port    = var.app_port
+    db_host        = module.rds.rds_endpoint
+    db_port        = module.rds.rds_port
+    db_user        = var.db_username
+    db_password    = var.db_password
+    db_name        = var.db_name
+    app_port       = var.app_port
+    s3_bucket_name = module.s3.bucket_name
   })
 
   root_block_device {
