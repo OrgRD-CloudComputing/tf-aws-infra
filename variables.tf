@@ -6,12 +6,17 @@
 variable "aws_region" {
   description = "AWS region where resources will be created"
   type        = string
-  default     = "us-east-1"
 }
 
 # AWS CLI profile
 variable "aws_profile" {
   description = "AWS CLI profile name"
+  type        = string
+}
+
+# Environment name (dev or demo)
+variable "environment" {
+  description = "Deployment environment (dev or demo)"
   type        = string
 }
 
@@ -30,7 +35,7 @@ variable "project" {
 }
 
 # ============================================================
-# Application & EC2 variables (NEW)
+# Application & EC2 variables
 # ============================================================
 
 # Port where the web application listens
@@ -58,4 +63,54 @@ variable "instance_name" {
   description = "Tag name for the EC2 instance"
   type        = string
   default     = "csye6225-app-instance"
+}
+
+# ============================================================
+# Database variables (for RDS)
+# ============================================================
+
+variable "db_engine" {
+  description = "Database engine (postgres, mysql, mariadb)"
+  type        = string
+  default     = "postgres"
+}
+
+variable "db_instance_class" {
+  description = "RDS instance type"
+  type        = string
+  default     = "db.t2.micro"
+}
+
+variable "db_name" {
+  description = "Database name"
+  type        = string
+  default     = "csye6225"
+}
+
+variable "db_username" {
+  description = "Database master username"
+  type        = string
+  default     = "csye6225"
+}
+
+variable "db_password" {
+  description = "Database master password"
+  type        = string
+  sensitive   = true
+}
+
+# ============================================================
+# S3 bucket variables
+# ============================================================
+
+variable "s3_lifecycle_days" {
+  description = "Days after which to transition S3 objects to STANDARD_IA"
+  type        = number
+  default     = 30
+}
+
+variable "s3_force_destroy" {
+  description = "Allow bucket deletion even if non-empty"
+  type        = bool
+  default     = true
 }
