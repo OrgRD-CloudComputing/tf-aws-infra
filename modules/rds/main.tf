@@ -1,9 +1,19 @@
 # ============================================================
 # RDS Module — PostgreSQL setup for csye6225
+# Region-independent and dynamic engine version
 # ============================================================
 
 # ------------------------------
-# 1️⃣ Create Subnet Group
+# 1️⃣ Data Source: Fetch supported Postgres engine version
+# ------------------------------
+data "aws_rds_engine_version" "postgres" {
+  engine = "postgres"
+  # Optionally restrict to a major version if you want (e.g., "16")
+  # preferred_major_engine_version = "16"
+}
+
+# ------------------------------
+# 2️⃣ Create Subnet Group
 # ------------------------------
 resource "aws_db_subnet_group" "this" {
   name       = "${var.project}-${var.environment}-db-subnet-group"
@@ -16,11 +26,12 @@ resource "aws_db_subnet_group" "this" {
 }
 
 # ------------------------------
-# 2️⃣ Create Parameter Group
+# 3️⃣ Create Parameter Group
 # ------------------------------
+# Use the parameter family dynamically from the fetched version
 resource "aws_db_parameter_group" "this" {
   name   = "${var.project}-${var.environment}-db-param-group"
-  family = "postgres16" # match your PostgreSQL version
+  family = data.aws_rds_engine_version.postgres.parameter_group_family
 
   tags = {
     Name        = "${var.project}-${var.environment}-db-param-group"
@@ -29,11 +40,11 @@ resource "aws_db_parameter_group" "this" {
 }
 
 # ------------------------------
-# 3️⃣ Create DB Security Group
+# 4️⃣ Create DB Security Group
 # ------------------------------
 resource "aws_security_group" "db_sg" {
   name        = "${var.project}-${var.environment}-db-sg"
-  description = "Allow PostgreSQL from app security group only"
+  description = "Allow PostgreSQL traffic only from the application security group"
   vpc_id      = var.vpc_id
 
   ingress {
@@ -59,26 +70,26 @@ resource "aws_security_group" "db_sg" {
 }
 
 # ------------------------------
-# 4️⃣ Create RDS Instance
+# 5️⃣ Create RDS Instance
 # ------------------------------
 resource "aws_db_instance" "this" {
   identifier             = "${var.project}-${var.environment}-db"
   allocated_storage      = 20
+  storage_type           = "gp2"
   engine                 = "postgres"
-  engine_version         = "16.4"
+  engine_version         = data.aws_rds_engine_version.postgres.version
   instance_class         = var.db_instance_class
   db_subnet_group_name   = aws_db_subnet_group.this.name
   vpc_security_group_ids = [aws_security_group.db_sg.id]
   parameter_group_name   = aws_db_parameter_group.this.name
-  multi_az               = false
-  storage_type           = "gp2"
   publicly_accessible    = false
+  multi_az               = false
   skip_final_snapshot    = true
+  port                   = 5432
 
   db_name  = var.db_name
   username = var.db_username
   password = var.db_password
-  port     = 5432
 
   tags = {
     Name        = "${var.project}-${var.environment}-db"
