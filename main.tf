@@ -32,7 +32,7 @@ resource "aws_vpc" "main" {
 # 3. Public Subnets (3)
 # ============================================================
 resource "aws_subnet" "public" {
-  count                   = 3
+  count                   = length(data.aws_availability_zones.available.names)
   vpc_id                  = aws_vpc.main.id
   cidr_block              = cidrsubnet(var.vpc_cidr, 4, count.index)
   availability_zone       = data.aws_availability_zones.available.names[count.index]
@@ -43,14 +43,20 @@ resource "aws_subnet" "public" {
     Environment = var.environment
   }
 }
-
 # ============================================================
 # 4. Private Subnets (3)
 # ============================================================
 resource "aws_subnet" "private" {
-  count             = 3
-  vpc_id            = aws_vpc.main.id
-  cidr_block        = cidrsubnet(var.vpc_cidr, 4, count.index + 3)
+  count  = length(data.aws_availability_zones.available.names)
+  vpc_id = aws_vpc.main.id
+
+  # Offset private subnets so they start after all public subnets
+  cidr_block = cidrsubnet(
+    var.vpc_cidr,
+    4,
+    count.index + length(data.aws_availability_zones.available.names)
+  )
+
   availability_zone = data.aws_availability_zones.available.names[count.index]
 
   tags = {
@@ -90,7 +96,7 @@ resource "aws_route" "public_internet" {
 }
 
 resource "aws_route_table_association" "public_assoc" {
-  count          = 3
+  count          = length(data.aws_availability_zones.available.names)
   subnet_id      = aws_subnet.public[count.index].id
   route_table_id = aws_route_table.public.id
 }
@@ -108,7 +114,7 @@ resource "aws_route_table" "private" {
 }
 
 resource "aws_route_table_association" "private_assoc" {
-  count          = 3
+  count          = length(data.aws_availability_zones.available.names)
   subnet_id      = aws_subnet.private[count.index].id
   route_table_id = aws_route_table.private.id
 }
