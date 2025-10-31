@@ -1,5 +1,5 @@
 # ============================================================
-# IAM Role and Policy for EC2 S3 Access
+# IAM Role and Policy for EC2 (S3 + CloudWatch Access)
 # ============================================================
 
 resource "aws_iam_role" "ec2_s3_role" {
@@ -23,16 +23,17 @@ resource "aws_iam_role" "ec2_s3_role" {
 }
 
 # ============================================================
-# IAM Policy allowing S3 access (Least Privilege)
+# Custom IAM Policy: Allow EC2 to interact with S3 + CloudWatch
 # ============================================================
 
 resource "aws_iam_policy" "s3_access_policy" {
   name        = "${var.project}-${var.environment}-s3-policy"
-  description = "Allow EC2 instance to interact with S3 for uploads/deletes"
+  description = "Allow EC2 instance to interact with S3 and CloudWatch"
 
   policy = jsonencode({
     Version = "2012-10-17",
     Statement = [
+      # --- S3 Access Permissions ---
       {
         Effect = "Allow",
         Action = [
@@ -45,6 +46,19 @@ resource "aws_iam_policy" "s3_access_policy" {
           "${var.bucket_arn}",
           "${var.bucket_arn}/*"
         ]
+      },
+      # --- CloudWatch Logs and Metrics Permissions (Basic) ---
+      {
+        Effect = "Allow",
+        Action = [
+          "cloudwatch:PutMetricData",
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents",
+          "logs:DescribeLogGroups",
+          "logs:DescribeLogStreams"
+        ],
+        Resource = "*"
       }
     ]
   })
@@ -56,7 +70,7 @@ resource "aws_iam_policy" "s3_access_policy" {
 }
 
 # ============================================================
-# Attach Policy to Role
+# Attach Custom S3 + CloudWatch Policy to Role
 # ============================================================
 
 resource "aws_iam_role_policy_attachment" "attach_policy" {
@@ -65,10 +79,29 @@ resource "aws_iam_role_policy_attachment" "attach_policy" {
 }
 
 # ============================================================
-# Create Instance Profile (so EC2 can use this Role)
+# 🔧 CHANGE HERE:
+# Attach AWS Managed CloudWatch Agent Policy
+# ============================================================
+# This ensures the EC2 instance has full permissions to run
+# amazon-cloudwatch-agent and publish metrics/logs to CloudWatch.
+# ============================================================
+
+resource "aws_iam_role_policy_attachment" "cw_agent_managed_attach" {
+  role       = aws_iam_role.ec2_s3_role.name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+}
+
+# ============================================================
+# Create Instance Profile (used by EC2)
 # ============================================================
 
 resource "aws_iam_instance_profile" "ec2_instance_profile" {
   name = "${var.project}-${var.environment}-instance-profile"
   role = aws_iam_role.ec2_s3_role.name
 }
+
+# ============================================================
+# 🔥 REMOVED OLD BLOCKS:
+# Removed cloudwatch_agent_role and cloudwatch_agent_policy
+# (no longer needed, replaced by the AWS-managed policy above)
+# ============================================================

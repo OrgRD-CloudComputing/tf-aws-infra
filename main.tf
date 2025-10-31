@@ -235,3 +235,14 @@ resource "aws_instance" "app" {
     Environment = var.environment
   }
 }
+# ============================================================
+# 11. DNS
+# ============================================================
+module "dns" {
+  source        = "./modules/dns"
+  subdomain     = var.environment
+  root_domain   = var.root_domain
+  ec2_public_ip = aws_instance.app.public_ip
+}
+
+
