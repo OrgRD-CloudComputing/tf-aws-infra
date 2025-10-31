@@ -10,7 +10,9 @@ LOG_FILE="/opt/csye6225/app.log"
 # Ensure directory structure exists
 mkdir -p $APP_DIR
 
-# Write environment variables (.env)
+# ============================================================
+# 1️⃣ Write environment variables (.env)
+# ============================================================
 cat <<EOF > $ENV_FILE
 DB_HOST=$(echo ${db_host} | cut -d':' -f1)
 DB_PORT=${db_port}
@@ -28,16 +30,43 @@ chmod 600 $ENV_FILE
 echo "Environment file created at $ENV_FILE"
 cat $ENV_FILE
 
-# Install Node.js if not installed
+# ============================================================
+# 2️⃣ Start Amazon CloudWatch Agent (using Packer-baked config)
+# ============================================================
+echo "Starting Amazon CloudWatch Agent..."
+
+# Ensure log directories exist
+mkdir -p /opt/aws/amazon-cloudwatch-agent/logs
+
+# Wait for IAM role attachment to propagate
+echo "Waiting 10s for IAM role propagation..."
+sleep 10
+
+# ✅ Use the baked config under /etc (placed by Packer)
+sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+  -a fetch-config \
+  -m ec2 \
+  -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json \
+  -s
+
+sudo systemctl enable amazon-cloudwatch-agent || true
+sudo systemctl restart amazon-cloudwatch-agent || true
+
+echo "CloudWatch Agent started successfully using /etc config."
+
+# ============================================================
+# 3️⃣ Install Node.js (if not installed)
+# ============================================================
 if ! command -v node >/dev/null 2>&1; then
   curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
   apt-get install -y nodejs
 fi
 
-# Navigate to app directory
+# ============================================================
+# 4️⃣ Start Application
+# ============================================================
 cd $APP_DIR
 
-# Install production dependencies (omit dev)
 echo "Installing dependencies..."
 npm install --omit=dev || true
 
@@ -48,9 +77,16 @@ else
   echo "Skipping migrations — sequelize-cli not found or not needed."
 fi
 
-# Start application as csye6225 user
-echo "Starting application..."
-sudo -u csye6225 bash -c "cd $APP_DIR && nohup npm start > $LOG_FILE 2>&1 &"
+# Prepare log file and permissions
+touch $LOG_FILE
+chown csye6225:csye6225 $LOG_FILE
+chmod 644 $LOG_FILE
 
-echo "Application started. Logs: $LOG_FILE"
+# Start application via systemd
+echo "Starting application via systemd..."
+systemctl daemon-reload || true
+systemctl enable csye6225.service || true
+systemctl restart csye6225.service || true
+
+echo "Application started by systemd. Logs: $LOG_FILE"
 echo "===== EC2 USER DATA END ====="

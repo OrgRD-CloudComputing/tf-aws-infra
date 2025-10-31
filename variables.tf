@@ -114,3 +114,8 @@ variable "s3_force_destroy" {
   type        = bool
   default     = true
 }
+
+variable "root_domain" {
+  description = "Root domain name (e.g., rutujad.me)"
+  type        = string
+}
