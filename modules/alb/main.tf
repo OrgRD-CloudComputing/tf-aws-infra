@@ -13,10 +13,10 @@ resource "aws_lb" "this" {
 # Target Group (port -> app port)
 # -----------------------------
 resource "aws_lb_target_group" "this" {
-  name     = "${var.project}-${var.environment}-tg"
-  port     = var.app_port
-  protocol = "HTTP"
-  vpc_id   = var.vpc_id
+  name        = "${var.project}-${var.environment}-tg"
+  port        = var.app_port
+  protocol    = "HTTP"
+  vpc_id      = var.vpc_id
   target_type = "instance"
 
   health_check {

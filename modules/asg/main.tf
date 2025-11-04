@@ -39,15 +39,15 @@ resource "aws_launch_template" "this" {
 # AUTO SCALING GROUP
 # ============================================================
 resource "aws_autoscaling_group" "this" {
-  name                = "${var.project}-${var.environment}-asg"
-  desired_capacity    = 3
-  min_size            = 3
-  max_size            = 5
-  default_cooldown    = 60
-  health_check_grace_period = 300         # Wait 5 minutes before marking instances unhealthy
-  wait_for_capacity_timeout = "25m"       # Wait up to 25 minutes for all instances to become healthy
-  health_check_type   = "EC2"
-  target_group_arns = var.target_group_arn == null ? [] : [var.target_group_arn]
+  name                      = "${var.project}-${var.environment}-asg"
+  desired_capacity          = 3
+  min_size                  = 3
+  max_size                  = 5
+  default_cooldown          = 60
+  health_check_grace_period = 300   # Wait 5 minutes before marking instances unhealthy
+  wait_for_capacity_timeout = "25m" # Wait up to 25 minutes for all instances to become healthy
+  health_check_type         = "EC2"
+  target_group_arns         = var.target_group_arn == null ? [] : [var.target_group_arn]
 
   launch_template {
     id      = aws_launch_template.this.id
@@ -67,18 +67,18 @@ resource "aws_autoscaling_group" "this" {
 # ============================================================
 resource "aws_autoscaling_policy" "scale_up" {
   name                   = "${var.project}-${var.environment}-scale-up"
-  scaling_adjustment      = 1
-  adjustment_type         = "ChangeInCapacity"
-  cooldown                = 60
-  autoscaling_group_name  = aws_autoscaling_group.this.name
+  scaling_adjustment     = 1
+  adjustment_type        = "ChangeInCapacity"
+  cooldown               = 60
+  autoscaling_group_name = aws_autoscaling_group.this.name
 }
 
 resource "aws_autoscaling_policy" "scale_down" {
   name                   = "${var.project}-${var.environment}-scale-down"
-  scaling_adjustment      = -1
-  adjustment_type         = "ChangeInCapacity"
-  cooldown                = 60
-  autoscaling_group_name  = aws_autoscaling_group.this.name
+  scaling_adjustment     = -1
+  adjustment_type        = "ChangeInCapacity"
+  cooldown               = 60
+  autoscaling_group_name = aws_autoscaling_group.this.name
 }
 
 # ============================================================
