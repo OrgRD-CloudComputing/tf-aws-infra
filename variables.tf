@@ -119,3 +119,12 @@ variable "root_domain" {
   description = "Root domain name (e.g., rutujad.me)"
   type        = string
 }
+
+variable "ssh_cidr" {
+  description = "Your public IP address for SSH (e.g., 98.92.xx.xx/32)"
+}
+
+variable "key_name" {
+  description = "Key pair name to use for EC2/ASG instances"
+  type        = string
+}
