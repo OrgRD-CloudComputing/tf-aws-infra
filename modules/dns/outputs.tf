@@ -1,7 +1,7 @@
 output "a_record_name" {
-  value = aws_route53_record.webapp_a_record.name
+  value = aws_route53_record.webapp_alias.name
 }
 
 output "a_record_ip" {
-  value = aws_route53_record.webapp_a_record.records
+  value = aws_route53_record.webapp_alias.records
 }

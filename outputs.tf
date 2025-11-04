@@ -30,28 +30,12 @@ output "internet_gateway_id" {
 # Application Security Group Outputs 
 # ============================================================
 
-output "app_security_group_id" {
-  description = "The ID of the application security group"
-  value       = aws_security_group.app_sg.id
+output "webapp_security_group_id" {
+  value = module.security.webapp_sg_id
 }
 
-# ============================================================
-# EC2 Instance Outputs 
-# ============================================================
-
-output "app_instance_id" {
-  description = "The ID of the application EC2 instance"
-  value       = aws_instance.app.id
-}
-
-output "app_instance_public_ip" {
-  description = "The public IP address of the application EC2 instance"
-  value       = aws_instance.app.public_ip
-}
-
-output "app_instance_public_dns" {
-  description = "The public DNS of the application EC2 instance"
-  value       = aws_instance.app.public_dns
+output "alb_security_group_id" {
+  value = module.security.alb_sg_id
 }
 
 output "bucket_name" {

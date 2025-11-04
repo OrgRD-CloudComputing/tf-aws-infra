@@ -120,57 +120,15 @@ resource "aws_route_table_association" "private_assoc" {
 }
 
 # ============================================================
-# 8. Application Security Group
+# 8. New Security Group
 # ============================================================
-resource "aws_security_group" "app_sg" {
-  name        = "${var.project}-${var.environment}-app-sg"
-  description = "Security group for the web application"
+module "security" {
+  source      = "./modules/security"
+  project     = var.project
+  environment = var.environment
   vpc_id      = aws_vpc.main.id
-
-  ingress {
-    description = "Allow SSH"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "Allow HTTP"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "Allow HTTPS"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "Allow App Port"
-    from_port   = var.app_port
-    to_port     = var.app_port
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  egress {
-    description = "Allow all outbound traffic"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    Name        = "${var.project}-${var.environment}-app-sg"
-    Environment = var.environment
-  }
+  app_port    = var.app_port
+  ssh_cidr    = var.ssh_cidr
 }
 
 # ============================================================
@@ -180,7 +138,7 @@ module "rds" {
   source             = "./modules/rds"
   vpc_id             = aws_vpc.main.id
   private_subnet_ids = aws_subnet.private[*].id
-  app_sg_id          = aws_security_group.app_sg.id
+  app_sg_id          = module.security.webapp_sg_id
   project            = var.project
   environment        = var.environment
   db_name            = var.db_name
@@ -200,49 +158,55 @@ module "iam" {
   bucket_arn  = module.s3.bucket_arn
 }
 
-
 # ============================================================
-# 10. EC2 Instance (App Server with Auto Config)
+# ALB Module
 # ============================================================
-resource "aws_instance" "app" {
-  ami                         = var.ami_id
-  instance_type               = var.instance_type
-  subnet_id                   = aws_subnet.public[0].id
-  vpc_security_group_ids      = [aws_security_group.app_sg.id]
-  associate_public_ip_address = true
-
-  iam_instance_profile = module.iam.instance_profile_name
-
-  # Auto-configure DB & start app
-  user_data = templatefile("${path.module}/ec2-user-data.sh.tpl", {
-    db_host        = module.rds.rds_endpoint
-    db_port        = module.rds.rds_port
-    db_user        = var.db_username
-    db_password    = var.db_password
-    db_name        = var.db_name
-    app_port       = var.app_port
-    s3_bucket_name = module.s3.bucket_name
-  })
-
-  root_block_device {
-    volume_size           = 25
-    volume_type           = "gp2"
-    delete_on_termination = true
-  }
-
-  tags = {
-    Name        = "${var.project}-${var.environment}-app-instance"
-    Environment = var.environment
-  }
+module "alb" {
+  source            = "./modules/alb"
+  project           = var.project
+  environment       = var.environment
+  vpc_id            = aws_vpc.main.id
+  public_subnet_ids = aws_subnet.public[*].id
+  alb_sg_id         = module.security.alb_sg_id
+  app_port          = var.app_port
+  health_check_path = "/healthz"
 }
+
+
 # ============================================================
-# 11. DNS
+# AUTO SCALING GROUP MODULE
 # ============================================================
+module "asg" {
+  source                = "./modules/asg"
+  project               = var.project
+  environment           = var.environment
+  ami_id                = var.ami_id
+  instance_type         = var.instance_type
+  key_name              = var.key_name
+  instance_profile_name = module.iam.instance_profile_name
+  public_subnet_ids     = aws_subnet.public[*].id
+
+  db_host        = module.rds.rds_endpoint
+  db_port        = module.rds.rds_port
+  db_user        = var.db_username
+  db_password    = var.db_password
+  db_name        = var.db_name
+  app_port       = var.app_port
+  s3_bucket_name = module.s3.bucket_name
+  webapp_sg_id   = module.security.webapp_sg_id
+  user_data_path = "${path.module}/ec2-user-data.sh.tpl"
+
+  # NEW: attach ASG to ALB Target Group
+  target_group_arn = module.alb.target_group_arn
+}
+
 module "dns" {
-  source        = "./modules/dns"
-  subdomain     = var.environment
-  root_domain   = var.root_domain
-  ec2_public_ip = aws_instance.app.public_ip
+  source       = "./modules/dns"
+  subdomain    = var.environment # "demo" or "dev"
+  root_domain  = var.root_domain # "rutujad.me"
+  alb_dns_name = module.alb.alb_dns_name
+  alb_zone_id  = module.alb.alb_zone_id
 }
+
 
 
