@@ -152,10 +152,11 @@ module "rds" {
 # ============================================================
 
 module "iam" {
-  source      = "./modules/iam"
-  project     = var.project
-  environment = var.environment
-  bucket_arn  = module.s3.bucket_arn
+  source        = "./modules/iam"
+  project       = var.project
+  environment   = var.environment
+  bucket_arn    = module.s3.bucket_arn
+  sns_topic_arn = module.sns.sns_topic_arn
 }
 
 # ============================================================
@@ -198,6 +199,10 @@ module "asg" {
 
   # NEW: attach ASG to ALB Target Group
   target_group_arn = module.alb.target_group_arn
+
+  sns_topic_arn = module.sns.sns_topic_arn
+  aws_region    = var.aws_region
+
 }
 
 module "dns" {
@@ -207,6 +212,20 @@ module "dns" {
   alb_dns_name = module.alb.alb_dns_name
   alb_zone_id  = module.alb.alb_zone_id
 }
+
+module "sns" {
+  source = "./modules/sns"
+}
+
+module "lambda" {
+  source        = "./modules/lambda"
+  project       = var.project
+  environment   = var.environment
+  sns_topic_arn = module.sns.sns_topic_arn
+  domain        = var.root_domain
+  source_email  = var.source_email
+}
+
 
 
 

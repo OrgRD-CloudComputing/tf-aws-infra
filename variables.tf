@@ -128,3 +128,7 @@ variable "key_name" {
   description = "Key pair name to use for EC2/ASG instances"
   type        = string
 }
+variable "source_email" {
+  description = "Verified SES sender email address"
+  type        = string
+}

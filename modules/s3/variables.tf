@@ -19,3 +19,4 @@ variable "s3_lifecycle_days" {
   type        = number
   default     = 30
 }
+
