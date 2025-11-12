@@ -24,8 +24,8 @@ resource "aws_launch_template" "this" {
     db_name        = var.db_name
     app_port       = var.app_port
     s3_bucket_name = var.s3_bucket_name
-    sns_topic_arn = var.sns_topic_arn
-    aws_region    = var.aws_region
+    sns_topic_arn  = var.sns_topic_arn
+    aws_region     = var.aws_region
 
   }))
 
