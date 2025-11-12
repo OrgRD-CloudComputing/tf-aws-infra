@@ -47,3 +47,8 @@ output "bucket_arn" {
   description = "ARN of the S3 bucket"
   value       = module.s3.bucket_arn
 }
+
+output "sns_topic_arn" {
+  value = module.sns.sns_topic_arn
+}
+

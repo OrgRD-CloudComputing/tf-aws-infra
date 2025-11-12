@@ -21,6 +21,8 @@ DB_PASSWORD=${db_password}
 DB_NAME=${db_name}
 PORT=${app_port}
 S3_BUCKET_NAME=${s3_bucket_name}
+SNS_TOPIC_ARN=${sns_topic_arn}
+AWS_REGION=${aws_region}
 EOF
 
 # Set ownership and permissions
