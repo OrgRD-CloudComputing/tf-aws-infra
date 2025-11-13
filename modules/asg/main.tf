@@ -17,15 +17,15 @@ resource "aws_launch_template" "this" {
   }
 
   user_data = base64encode(templatefile(var.user_data_path, {
-    db_host        = var.db_host
-    db_port        = var.db_port
-    db_user        = var.db_user
-    db_password    = var.db_password
-    db_name        = var.db_name
-    app_port       = var.app_port
-    s3_bucket_name = var.s3_bucket_name
-    sns_topic_arn  = var.sns_topic_arn
-    aws_region     = var.aws_region
+    db_host                = var.db_host
+    db_port                = var.db_port
+    db_user                = var.db_user
+    db_password_secret_arn = var.db_password_secret_arn
+    db_name                = var.db_name
+    app_port               = var.app_port
+    s3_bucket_name         = var.s3_bucket_name
+    sns_topic_arn          = var.sns_topic_arn
+    aws_region             = var.aws_region
 
   }))
 
@@ -34,6 +34,17 @@ resource "aws_launch_template" "this" {
     tags = {
       Name        = "${var.project}-${var.environment}-asg-instance"
       Environment = var.environment
+    }
+  }
+
+  block_device_mappings {
+    device_name = "/dev/xvda"
+
+    ebs {
+      volume_size = 20
+      volume_type = "gp3"
+      encrypted   = true
+      # kms_key_id  = var.ec2_kms_key_arn
     }
   }
 }

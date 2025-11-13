@@ -12,6 +12,7 @@ module "s3" {
   project           = var.project
   s3_force_destroy  = var.s3_force_destroy
   s3_lifecycle_days = var.s3_lifecycle_days
+  kms_key_arn       = module.kms.s3_kms_key_arn
 }
 
 # ============================================================
@@ -131,6 +132,27 @@ module "security" {
   ssh_cidr    = var.ssh_cidr
 }
 
+module "kms" {
+  source      = "./modules/kms"
+  project     = var.project
+  environment = var.environment
+}
+
+resource "random_password" "db" {
+  length  = 16
+  special = false
+}
+
+resource "aws_secretsmanager_secret" "db_password" {
+  name       = "${var.project}-${var.environment}-db-password-v6"
+  kms_key_id = module.kms.secrets_kms_key_arn
+}
+
+resource "aws_secretsmanager_secret_version" "db_password_value" {
+  secret_id     = aws_secretsmanager_secret.db_password.id
+  secret_string = random_password.db.result
+}
+
 # ============================================================
 # 9. RDS Module (PostgreSQL)
 # ============================================================
@@ -143,8 +165,9 @@ module "rds" {
   environment        = var.environment
   db_name            = var.db_name
   db_username        = var.db_username
-  db_password        = var.db_password
   db_instance_class  = "db.t3.micro"
+
+  kms_rds_key_arn = module.kms.rds_kms_key_arn
 }
 
 # ============================================================
@@ -157,6 +180,10 @@ module "iam" {
   environment   = var.environment
   bucket_arn    = module.s3.bucket_arn
   sns_topic_arn = module.sns.sns_topic_arn
+
+  # NEW
+  db_password_secret_arn = aws_secretsmanager_secret.db_password.arn
+  secrets_kms_key_arn    = module.kms.secrets_kms_key_arn
 }
 
 # ============================================================
@@ -190,15 +217,16 @@ module "asg" {
   instance_profile_name = module.iam.instance_profile_name
   public_subnet_ids     = aws_subnet.public[*].id
 
-  db_host        = module.rds.rds_endpoint
-  db_port        = module.rds.rds_port
-  db_user        = var.db_username
-  db_password    = var.db_password
-  db_name        = var.db_name
-  app_port       = var.app_port
-  s3_bucket_name = module.s3.bucket_name
-  webapp_sg_id   = module.security.webapp_sg_id
-  user_data_path = "${path.module}/ec2-user-data.sh.tpl"
+  db_host                = module.rds.rds_endpoint
+  db_port                = module.rds.rds_port
+  db_user                = var.db_username
+  db_password_secret_arn = aws_secretsmanager_secret.db_password.arn
+  ec2_kms_key_arn        = module.kms.ec2_kms_key_arn
+  db_name                = var.db_name
+  app_port               = var.app_port
+  s3_bucket_name         = module.s3.bucket_name
+  webapp_sg_id           = module.security.webapp_sg_id
+  user_data_path         = "${path.module}/ec2-user-data.sh.tpl"
 
   # NEW: attach ASG to ALB Target Group
   target_group_arn = module.alb.target_group_arn
