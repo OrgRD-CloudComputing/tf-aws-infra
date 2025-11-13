@@ -132,3 +132,8 @@ variable "source_email" {
   description = "Verified SES sender email address"
   type        = string
 }
+variable "demo_certificate_arn" {
+  description = "Imported Namecheap SSL certificate ARN for demo"
+  type        = string
+  default     = ""
+}

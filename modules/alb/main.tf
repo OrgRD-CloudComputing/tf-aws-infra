@@ -31,10 +31,28 @@ resource "aws_lb_target_group" "this" {
   }
 }
 
-# -----------------------------
-# Listener (HTTP :80 -> TG)
-# -----------------------------
+# -------------------------------------
+# HTTPS Listener (Demo)
+# -------------------------------------
+resource "aws_lb_listener" "https" {
+  count             = var.certificate_arn != "" ? 1 : 0
+  load_balancer_arn = aws_lb.this.arn
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-2016-08"
+  certificate_arn   = var.certificate_arn
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.this.arn
+  }
+}
+
+# -------------------------------------
+# HTTP Listener (Dev only)
+# -------------------------------------
 resource "aws_lb_listener" "http" {
+  count             = var.certificate_arn == "" ? 1 : 0
   load_balancer_arn = aws_lb.this.arn
   port              = 80
   protocol          = "HTTP"
@@ -44,3 +62,4 @@ resource "aws_lb_listener" "http" {
     target_group_arn = aws_lb_target_group.this.arn
   }
 }
+
