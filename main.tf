@@ -171,6 +171,9 @@ module "alb" {
   alb_sg_id         = module.security.alb_sg_id
   app_port          = var.app_port
   health_check_path = "/healthz"
+
+  # Pass certificate only for demo
+  certificate_arn = var.environment == "demo" ? var.demo_certificate_arn : ""
 }
 
 
