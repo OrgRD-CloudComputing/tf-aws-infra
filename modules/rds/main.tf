@@ -87,10 +87,10 @@ resource "aws_db_instance" "this" {
   skip_final_snapshot    = true
   port                   = 5432
 
-  db_name  = var.db_name
-  username = var.db_username
-  manage_master_user_password       = true
-  master_user_secret_kms_key_id     = var.kms_rds_key_arn
+  db_name                       = var.db_name
+  username                      = var.db_username
+  manage_master_user_password   = true
+  master_user_secret_kms_key_id = var.kms_rds_key_arn
 
   storage_encrypted = true
   kms_key_id        = var.kms_rds_key_arn
