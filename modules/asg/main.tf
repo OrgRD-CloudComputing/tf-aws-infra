@@ -17,15 +17,15 @@ resource "aws_launch_template" "this" {
   }
 
   user_data = base64encode(templatefile(var.user_data_path, {
-    db_host                = var.db_host
-    db_port                = var.db_port
-    db_user                = var.db_user
-    db_password_secret_arn = var.db_password_secret_arn
-    db_name                = var.db_name
-    app_port               = var.app_port
-    s3_bucket_name         = var.s3_bucket_name
-    sns_topic_arn          = var.sns_topic_arn
-    aws_region             = var.aws_region
+    db_host        = var.db_host
+    db_port        = var.db_port
+    db_user        = var.db_user
+    db_password    = var.db_password
+    db_name        = var.db_name
+    app_port       = var.app_port
+    s3_bucket_name = var.s3_bucket_name
+    sns_topic_arn  = var.sns_topic_arn
+    aws_region     = var.aws_region
 
   }))
 
@@ -36,17 +36,6 @@ resource "aws_launch_template" "this" {
       Environment = var.environment
     }
   }
-
-  block_device_mappings {
-    device_name = "/dev/xvda"
-
-    ebs {
-      volume_size = 20
-      volume_type = "gp3"
-      encrypted   = true
-      # kms_key_id  = var.ec2_kms_key_arn
-    }
-  }
 }
 
 # ============================================================
@@ -54,13 +43,13 @@ resource "aws_launch_template" "this" {
 # ============================================================
 resource "aws_autoscaling_group" "this" {
   name                      = "${var.project}-${var.environment}-asg"
-  desired_capacity          = 3
-  min_size                  = 3
+  desired_capacity          = 1
+  min_size                  = 1
   max_size                  = 5
   default_cooldown          = 60
   health_check_grace_period = 300   # Wait 5 minutes before marking instances unhealthy
   wait_for_capacity_timeout = "25m" # Wait up to 25 minutes for all instances to become healthy
-  health_check_type         = "EC2"
+  health_check_type         = "ELB"
   target_group_arns         = var.target_group_arn == null ? [] : [var.target_group_arn]
 
   launch_template {
@@ -103,12 +92,12 @@ resource "aws_cloudwatch_metric_alarm" "cpu_high" {
   comparison_operator = "GreaterThanThreshold"
   metric_name         = "CPUUtilization"
   namespace           = "AWS/EC2"
-  period              = 120
+  period              = 60
   statistic           = "Average"
-  threshold           = 5
-  evaluation_periods  = 3
-  datapoints_to_alarm = 3
-  alarm_description   = "Scale up when average CPU > 5%"
+  threshold           = 7
+  evaluation_periods  = 2
+  datapoints_to_alarm = 2
+  alarm_description   = "Scale up when average CPU > 7%"
   dimensions = {
     AutoScalingGroupName = aws_autoscaling_group.this.name
   }
@@ -120,11 +109,11 @@ resource "aws_cloudwatch_metric_alarm" "cpu_low" {
   comparison_operator = "LessThanThreshold"
   metric_name         = "CPUUtilization"
   namespace           = "AWS/EC2"
-  period              = 120
+  period              = 60
   statistic           = "Average"
   threshold           = 3
-  evaluation_periods  = 3
-  datapoints_to_alarm = 3
+  evaluation_periods  = 2
+  datapoints_to_alarm = 2
   alarm_description   = "Scale down when average CPU < 3%"
   dimensions = {
     AutoScalingGroupName = aws_autoscaling_group.this.name

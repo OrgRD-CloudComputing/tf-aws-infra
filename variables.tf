@@ -93,6 +93,12 @@ variable "db_username" {
   default     = "csye6225"
 }
 
+variable "db_password" {
+  description = "Database master password"
+  type        = string
+  sensitive   = true
+}
+
 # ============================================================
 # S3 bucket variables
 # ============================================================
@@ -111,6 +117,10 @@ variable "s3_force_destroy" {
 
 variable "root_domain" {
   description = "Root domain name (e.g., rutujad.me)"
+  type        = string
+}
+variable "sub_domain" {
+  description = "sub domain name (e.g., demo.rutujad.me)"
   type        = string
 }
 

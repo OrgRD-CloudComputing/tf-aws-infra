@@ -35,6 +35,11 @@ variable "db_username" {
   default     = "csye6225"
 }
 
+variable "db_password" {
+  description = "Database master password"
+  type        = string
+  sensitive   = true
+}
 
 variable "db_instance_class" {
   description = "RDS instance type"

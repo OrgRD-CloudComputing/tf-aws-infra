@@ -11,24 +11,13 @@ LOG_FILE="/opt/csye6225/app.log"
 mkdir -p $APP_DIR
 
 # ============================================================
-# Fetch DB password from AWS Secrets Manager
-# ============================================================
-echo "Fetching DB password from Secrets Manager..."
-
-DB_PASSWORD=$(aws secretsmanager get-secret-value \
-  --secret-id "${db_password_secret_arn}" \
-  --region "${aws_region}" \
-  --query 'SecretString' \
-  --output text)
-
-# ============================================================
 # 1️⃣ Write environment variables (.env)
 # ============================================================
 cat <<EOF > $ENV_FILE
 DB_HOST=$(echo ${db_host} | cut -d':' -f1)
 DB_PORT=${db_port}
 DB_USER=${db_user}
-DB_PASSWORD=$DB_PASSWORD
+DB_PASSWORD=${db_password}
 DB_NAME=${db_name}
 PORT=${app_port}
 S3_BUCKET_NAME=${s3_bucket_name}
