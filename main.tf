@@ -12,6 +12,7 @@ module "s3" {
   project           = var.project
   s3_force_destroy  = var.s3_force_destroy
   s3_lifecycle_days = var.s3_lifecycle_days
+  kms_key_arn       = module.kms_s3.kms_key_arn
 }
 
 # ============================================================
@@ -229,5 +230,31 @@ module "lambda" {
   source_email  = var.source_email
 }
 
+data "aws_caller_identity" "current" {}
+
+# PHASE 0: Create only one test KMS key (not used anywhere yet)
+module "kms_test" {
+  source = "./modules/kms"
+
+  key_alias       = "${var.project}-${var.environment}-test-kms"
+  key_description = "Test KMS Key for ${var.environment} (Phase 0)"
+  account_id      = data.aws_caller_identity.current.account_id
+
+  # No IAM roles yet
+  allowed_roles = []
+}
+
+# ----------------------------------------
+# PHASE 1: KMS key for S3 bucket
+# ----------------------------------------
+module "kms_s3" {
+  source = "./modules/kms"
+
+  key_alias       = "${var.project}-${var.environment}-s3-kms"
+  key_description = "KMS key for S3 bucket encryption in ${var.environment} environment"
+
+  account_id    = data.aws_caller_identity.current.account_id
+  allowed_roles = [module.iam.ec2_role_arn] # we can add IAM roles later if needed
+}
 
 
