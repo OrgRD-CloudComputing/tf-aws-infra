@@ -9,6 +9,7 @@ variable "public_subnet_ids" { type = list(string) }
 variable "db_host" {}
 variable "db_port" {}
 variable "db_user" {}
+variable "db_password" {}
 variable "db_name" {}
 variable "app_port" {}
 variable "s3_bucket_name" {}
@@ -24,14 +25,3 @@ variable "aws_region" {
   type        = string
   description = "AWS region for Lambda/SNS operations"
 }
-variable "db_password_secret_arn" {
-  description = "Secrets Manager ARN for DB password"
-  type        = string
-}
-
-variable "ec2_kms_key_arn" {
-  description = "KMS key for EC2 root EBS volume encryption"
-  type        = string
-}
-
-
