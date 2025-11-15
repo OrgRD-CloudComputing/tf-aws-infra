@@ -19,3 +19,7 @@ variable "s3_lifecycle_days" {
   type        = number
   default     = 30
 }
+variable "kms_key_arn" {
+  description = "KMS key ARN used for S3 default encryption"
+  type        = string
+}
