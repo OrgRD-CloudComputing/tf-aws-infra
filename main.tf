@@ -12,7 +12,7 @@ module "s3" {
   project           = var.project
   s3_force_destroy  = var.s3_force_destroy
   s3_lifecycle_days = var.s3_lifecycle_days
-  kms_key_arn = module.kms_s3.kms_key_arn
+  kms_key_arn       = module.kms_s3.kms_key_arn
 }
 
 # ============================================================
@@ -254,7 +254,7 @@ module "kms_s3" {
   key_description = "KMS key for S3 bucket encryption in ${var.environment} environment"
 
   account_id    = data.aws_caller_identity.current.account_id
-  allowed_roles = [module.iam.ec2_role_arn]  # we can add IAM roles later if needed
+  allowed_roles = [module.iam.ec2_role_arn] # we can add IAM roles later if needed
 }
 
 
