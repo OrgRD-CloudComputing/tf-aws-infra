@@ -25,3 +25,7 @@ variable "aws_region" {
   type        = string
   description = "AWS region for Lambda/SNS operations"
 }
+
+variable "ec2_kms_key_id" {
+  type = string
+}
