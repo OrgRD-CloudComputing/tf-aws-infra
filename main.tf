@@ -204,8 +204,9 @@ module "asg" {
   # NEW: attach ASG to ALB Target Group
   target_group_arn = module.alb.target_group_arn
 
-  sns_topic_arn = module.sns.sns_topic_arn
-  aws_region    = var.aws_region
+  sns_topic_arn  = module.sns.sns_topic_arn
+  aws_region     = var.aws_region
+  ec2_kms_key_id = module.kms_ec2.kms_key_arn
 
 }
 
@@ -243,6 +244,7 @@ module "kms_test" {
 
   # No IAM roles yet
   allowed_roles = []
+  aws_region    = var.aws_region
 }
 
 # ----------------------------------------
@@ -253,9 +255,22 @@ module "kms_s3" {
 
   key_alias       = "${var.project}-${var.environment}-s3-kms"
   key_description = "KMS key for S3 bucket encryption in ${var.environment} environment"
-
+  aws_region    = var.aws_region
   account_id    = data.aws_caller_identity.current.account_id
   allowed_roles = [module.iam.ec2_role_arn] # we can add IAM roles later if needed
 }
+
+module "kms_ec2" {
+  source = "./modules/kms"
+
+  key_alias       = "${var.project}-${var.environment}-ec2-kms"
+  key_description = "KMS key for EC2 EBS volume encryption in ${var.environment}"
+
+  account_id    = data.aws_caller_identity.current.account_id
+  allowed_roles = [module.iam.ec2_role_arn]
+  aws_region    = var.aws_region
+
+}
+
 
 

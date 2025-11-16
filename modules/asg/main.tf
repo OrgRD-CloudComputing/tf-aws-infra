@@ -16,6 +16,18 @@ resource "aws_launch_template" "this" {
     security_groups             = [var.webapp_sg_id]
   }
 
+    block_device_mappings {
+    device_name = "/dev/xvda"
+
+    ebs {
+      encrypted   = true
+      kms_key_id  = var.ec2_kms_key_id
+      volume_size = 20
+      volume_type = "gp3"
+    }
+  }
+
+
   user_data = base64encode(templatefile(var.user_data_path, {
     db_host        = var.db_host
     db_port        = var.db_port

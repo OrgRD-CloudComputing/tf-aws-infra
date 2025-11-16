@@ -24,3 +24,4 @@ variable "allowed_roles" {
   type        = list(string)
   default     = []
 }
+variable "aws_region" {}
