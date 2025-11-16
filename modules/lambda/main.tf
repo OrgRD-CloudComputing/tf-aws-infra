@@ -4,16 +4,17 @@ resource "aws_lambda_function" "email_sender" {
   runtime       = "nodejs20.x"
   handler       = "src/handler.handler"
 
-  # Use a tiny local placeholder ZIP — real code is updated via GitHub Actions
+  # Placeholder ZIP — replaced automatically by GitHub Actions
   filename         = "${path.module}/empty-lambda.zip"
   source_code_hash = filebase64sha256("${path.module}/empty-lambda.zip")
 
-
   timeout = 10
+
   environment {
     variables = {
-      DOMAIN       = var.domain
-      SOURCE_EMAIL = var.source_email
+      DOMAIN           = var.domain
+      SENDER_EMAIL     = var.source_email
+      SENDGRID_API_KEY = var.sendgrid_api_key
     }
   }
 
@@ -26,6 +27,7 @@ resource "aws_lambda_function" "email_sender" {
 # --- IAM role for Lambda execution ---
 resource "aws_iam_role" "lambda_exec" {
   name = "${var.project}-${var.environment}-lambda-exec"
+
   assume_role_policy = jsonencode({
     Version = "2012-10-17",
     Statement = [{
@@ -36,18 +38,16 @@ resource "aws_iam_role" "lambda_exec" {
   })
 }
 
-# Attach base + SES policies
+# Logging only (✂️ SES permissions removed)
 resource "aws_iam_role_policy_attachment" "lambda_logs" {
   role       = aws_iam_role.lambda_exec.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
-resource "aws_iam_role_policy_attachment" "lambda_ses" {
-  role       = aws_iam_role.lambda_exec.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonSESFullAccess"
-}
+#  Remove SES policy — SendGrid does not use AWS IAM
+# DELETE THIS:
+# resource "aws_iam_role_policy_attachment" "lambda_ses" { ... }
 
-# SNS subscription & invoke permission
 resource "aws_sns_topic_subscription" "sns_to_lambda" {
   topic_arn = var.sns_topic_arn
   protocol  = "lambda"

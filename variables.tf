@@ -141,3 +141,7 @@ variable "demo_certificate_arn" {
   type        = string
   default     = ""
 }
+variable "sendgrid_api_key" {
+  type      = string
+  sensitive = true
+}
