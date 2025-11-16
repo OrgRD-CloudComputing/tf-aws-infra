@@ -16,7 +16,7 @@ resource "aws_launch_template" "this" {
     security_groups             = [var.webapp_sg_id]
   }
 
-    block_device_mappings {
+  block_device_mappings {
     device_name = "/dev/xvda"
 
     ebs {

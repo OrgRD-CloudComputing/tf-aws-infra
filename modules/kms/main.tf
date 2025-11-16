@@ -9,18 +9,18 @@ resource "aws_kms_key" "this" {
     Statement = [
       # 1. Root account full access
       {
-        Sid = "EnableRootPermissions",
+        Sid    = "EnableRootPermissions",
         Effect = "Allow",
         Principal = {
           AWS = "arn:aws:iam::${var.account_id}:root"
         },
-        Action = "kms:*",
+        Action   = "kms:*",
         Resource = "*"
       },
 
       # 2. Allow EC2 SERVICE to use key for EBS volume encryption
       {
-        Sid = "AllowEC2Service",
+        Sid    = "AllowEC2Service",
         Effect = "Allow",
         Principal = {
           Service = "ec2.amazonaws.com"
@@ -38,7 +38,7 @@ resource "aws_kms_key" "this" {
 
       # 3. Allow AutoScaling SERVICE to use the key
       {
-        Sid = "AllowAutoScalingService",
+        Sid    = "AllowAutoScalingService",
         Effect = "Allow",
         Principal = {
           Service = "autoscaling.amazonaws.com"
@@ -56,7 +56,7 @@ resource "aws_kms_key" "this" {
 
       # 4. Allow AutoScaling SERVICE-LINKED ROLE
       {
-        Sid = "AllowASGServiceLinkedRole",
+        Sid    = "AllowASGServiceLinkedRole",
         Effect = "Allow",
         Principal = {
           AWS = "arn:aws:iam::${var.account_id}:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling"
