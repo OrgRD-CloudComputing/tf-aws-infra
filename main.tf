@@ -222,12 +222,13 @@ module "sns" {
 }
 
 module "lambda" {
-  source        = "./modules/lambda"
-  project       = var.project
-  environment   = var.environment
-  sns_topic_arn = module.sns.sns_topic_arn
-  domain        = var.sub_domain
-  source_email  = var.source_email
+  source           = "./modules/lambda"
+  project          = var.project
+  environment      = var.environment
+  sns_topic_arn    = module.sns.sns_topic_arn
+  domain           = var.sub_domain
+  source_email     = var.source_email
+  sendgrid_api_key = var.sendgrid_api_key
 }
 
 data "aws_caller_identity" "current" {}
